@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0d0b0f">
+<title>어디가 달라졌지? · 참가</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body class="phone">
+<div class="net-banner hidden" id="net-banner"></div>
+<div class="wrap">
+
+  <section id="p-join" class="hidden" style="display:flex;flex-direction:column;gap:14px">
+    <h1>어디가 <b>달라졌지?</b></h1>
+    <div class="card" style="display:flex;flex-direction:column;gap:12px">
+      <label class="muted" for="in-code">방 코드</label>
+      <input type="text" id="in-code" maxlength="4" autocomplete="off" autocapitalize="characters" placeholder="ABCD">
+      <label class="muted" for="in-name">이름</label>
+      <input type="text" id="in-name" maxlength="10" autocomplete="nickname" placeholder="TV에 보일 이름">
+      <button class="btn" id="btn-join">참가하기</button>
+      <div class="muted" id="join-msg" style="min-height:1.2em"></div>
+    </div>
+  </section>
+
+  <section id="p-lobby" class="hidden center">
+    <div class="muted">참가 완료!</div>
+    <div style="font-size:30px;font-weight:900" id="my-name"></div>
+    <div class="muted" id="lobby-msg">TV 화면을 보면서 기다려 주세요</div>
+    <div class="players-mini" id="lobby-players"></div>
+    <div id="leader-box" class="hidden" style="width:100%;display:flex;flex-direction:column;gap:12px;margin-top:8px">
+      <div class="muted">👑 방장이에요. 설정하고 시작하세요</div>
+      <div class="settings" id="settings"></div>
+      <button class="btn" id="btn-start">게임 시작</button>
+    </div>
+    <button class="btn ghost" id="btn-leave" style="margin-top:12px">나가기</button>
+  </section>
+
+  <section id="p-mem" class="hidden center">
+    <div class="muted" id="mem-round"></div>
+    <div style="font-size:28px;font-weight:900" id="mem-title">TV를 보고<br>잘 기억하세요!</div>
+    <div class="huge" id="mem-timer"></div>
+    <div class="muted" id="mem-sub"></div>
+  </section>
+
+  <section id="p-find" class="hidden" style="display:flex;flex-direction:column;gap:8px">
+    <div class="hud">
+      <span id="f-found"></span>
+      <span class="t" id="f-timer"></span>
+      <span id="f-score"></span>
+    </div>
+    <div class="tapzone" id="tapzone"><div id="f-scene" style="width:100%;height:100%"></div><div class="lock hidden" id="lock"></div></div>
+    <div class="rotate-tip">📱 폰을 가로로 돌리면 그림이 더 커져요</div>
+    <div class="muted" style="text-align:center;font-size:14px" id="f-hint">달라진 곳을 누르세요 · 틀리면 3초 쉬기</div>
+  </section>
+
+  <section id="p-reveal" class="hidden" style="display:flex;flex-direction:column;gap:12px">
+    <div class="center" style="flex:none">
+      <div class="muted" id="rv-round"></div>
+      <div class="result-rank" id="rv-rank"></div>
+      <div id="rv-pts" style="font-weight:800"></div>
+    </div>
+    <div class="tapzone" id="rv-scene"></div>
+    <div class="muted" style="text-align:center;font-size:14px">초록 = 내가 찾은 곳 · 빨강 점선 = 놓친 곳</div>
+    <button class="btn hidden" id="btn-next">다음 라운드 ▶</button>
+  </section>
+
+  <section id="p-final" class="hidden center">
+    <div class="muted">최종 결과</div>
+    <div class="result-rank" id="fn-rank"></div>
+    <div style="font-size:22px;font-weight:800" id="fn-score"></div>
+    <div class="muted" id="fn-msg"></div>
+    <div id="fn-leader" class="hidden" style="width:100%;display:flex;flex-direction:column;gap:10px;margin-top:10px">
+      <button class="btn" id="btn-again">한 번 더!</button>
+      <button class="btn ghost" id="btn-lobby">로비로</button>
+    </div>
+  </section>
+
+</div>
+<script src="js/vendor/peerjs.min.js"></script>
+<script src="js/scene.js"></script>
+<script src="js/net.js"></script>
+<script src="js/play.js"></script>
+</body>
+</html>

@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>어디가 달라졌지? · 큰 화면</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body class="host">
+
+<section id="v-lobby" class="screen hidden">
+  <div class="lobby-grid">
+    <div class="join-card">
+      <h1 class="brand">어디가 <b>달라졌지?</b></h1>
+      <div class="sub">폰 카메라로 QR을 찍고 이름을 적으면 참가!</div>
+      <div id="qr"></div>
+      <div class="url" id="join-url"></div>
+      <div class="code" id="room-code">····</div>
+    </div>
+    <div class="side">
+      <h2>참가자 <span id="pcount">0</span>명</h2>
+      <div class="player-cloud" id="lobby-players"></div>
+      <div class="settings" id="settings"></div>
+      <div class="actions">
+        <button class="btn" id="btn-start">게임 시작</button>
+        <span class="hint">👑 방장 폰에서도 설정하고 시작할 수 있어요</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="v-play" class="screen hidden">
+  <div class="topbar">
+    <div class="round-tag" id="round-tag"></div>
+    <div class="phase-title" id="phase-title"></div>
+    <div class="timer" id="timer"></div>
+  </div>
+  <div class="stage">
+    <div class="scene-box" id="scene-box"><div class="scene-frame" id="scene-frame"></div></div>
+    <div class="memory-wait hidden" id="memory-wait">
+      <div class="big">지금 폰에서<br>찾으세요!</div>
+      <div class="small" id="memory-sub"></div>
+    </div>
+    <div class="board" id="board"></div>
+  </div>
+</section>
+
+<section id="v-reveal" class="screen hidden">
+  <div class="topbar">
+    <div class="round-tag" id="r-round"></div>
+    <div class="phase-title">정답 공개</div>
+    <button class="btn" id="btn-next">다음 라운드 ▶</button>
+  </div>
+  <div class="reveal-grid">
+    <div class="label">원래 그림</div><div class="label">달라진 그림</div>
+    <div class="scene-frame" id="r-a"></div><div class="scene-frame" id="r-b"></div>
+  </div>
+  <div class="reveal-bottom">
+    <div class="diff-list" id="diff-list"></div>
+    <div class="board" id="r-board" style="width:auto"></div>
+  </div>
+</section>
+
+<section id="v-final" class="screen hidden">
+  <div class="topbar">
+    <div class="brand" style="font-size:1.4em">어디가 <b>달라졌지?</b></div>
+    <div class="phase-title">최종 결과</div>
+    <div style="display:flex;gap:1vw"><button class="btn ghost" id="btn-lobby">로비로</button><button class="btn" id="btn-again">한 번 더!</button></div>
+  </div>
+  <div class="final-wrap">
+    <div class="podium" id="podium"></div>
+    <div class="rest" id="rest"></div>
+  </div>
+</section>
+
+<div class="toast hidden" id="toast"></div>
+
+<script src="js/vendor/qrcode.js"></script>
+<script src="js/vendor/peerjs.min.js"></script>
+<script src="js/scene.js"></script>
+<script src="js/puzzle.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/net.js"></script>
+<script src="js/host.js"></script>
+</body>
+</html>
