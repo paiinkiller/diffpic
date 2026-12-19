@@ -106,23 +106,27 @@
     $('round-tag').innerHTML = '';
     $('round-tag').appendChild(document.createTextNode('ROUND ' + state.round + ' '));
     $('round-tag').appendChild(Net.el('span', null, '/ ' + s.rounds + ' · ' + (state.themeName || '')));
-    var memorize = state.phase === 'memorize';
-    var key = state.phase + state.round + (state.scene ? 'S' : '');
-    if (memorize) $('phase-title').textContent = s.mode === 'memory' ? '👀 잘 기억하세요!' : '곧 시작해요!';
-    else $('phase-title').textContent = s.mode === 'memory' ? '🔍 무엇이 달라졌을까?' : '🔍 원본과 비교해서 찾으세요';
+    var ph = state.phase, memorize = ph === 'memorize', waiting = ph === 'countdown' || ph === 'gap';
+    var key = ph + state.round + (state.scene ? 'S' : '');
+    var titles = { countdown: '준비하세요!', memorize: '👀 잘 기억하세요!', gap: '곧 문제가 나와요…', find: s.mode === 'memory' ? '🔍 무엇이 달라졌을까?' : '🔍 원본과 비교해서 찾으세요' };
+    $('phase-title').textContent = titles[ph] || '';
+    // 가운데 큰 안내: 카운트다운 숫자 / 쉬는 시간 / 찾는 중
+    var big = $('memory-big');
+    if (ph === 'countdown') { big.className = 'big count'; $('memory-sub').textContent = 'ROUND ' + state.round + (state.themeName ? ' · ' + state.themeName : ''); }
+    else if (ph === 'gap') { big.className = 'big'; big.textContent = '폰을 준비하세요!'; $('memory-sub').textContent = '곧 폰에 달라진 그림이 나와요 · 달라진 곳 ' + state.diffCount + '개'; }
+    else { big.className = 'big'; big.textContent = '지금 폰에서 찾으세요!'; $('memory-sub').textContent = '달라진 곳 ' + state.diffCount + '개 · 틀리게 누르면 3초 동안 못 눌러요'; }
 
     var showScene = !!state.scene;
     $('scene-box').classList.toggle('hidden', !showScene);
     $('memory-wait').classList.toggle('hidden', showScene);
-    $('board').classList.toggle('hidden', memorize);
+    $('board').classList.toggle('hidden', memorize || waiting);
     if (showScene && key !== sceneKey) {
       $('scene-frame').innerHTML = Scene.render(state.theme, state.scene);
       if (memorize) beep(880, 120);
     }
     if (!showScene && key !== sceneKey) beep(660, 160);
     sceneKey = key;
-    $('memory-sub').textContent = '달라진 곳 ' + state.diffCount + '개 · 틀리게 누르면 3초 동안 못 눌러요';
-    if (!memorize) renderBoard($('board'), '실시간 순위', true, 'roundPts');
+    if (!memorize && !waiting) renderBoard($('board'), '실시간 순위', true, 'roundPts');
     fitFrame();
   }
 
@@ -174,7 +178,7 @@
   function render() {
     if (!state) return;
     if (state.phase === 'lobby') renderLobby();
-    else if (state.phase === 'memorize' || state.phase === 'find') renderPlay();
+    else if (state.phase === 'countdown' || state.phase === 'memorize' || state.phase === 'gap' || state.phase === 'find') renderPlay();
     else if (state.phase === 'reveal') renderReveal();
     else if (state.phase === 'final') renderFinal();
     tick();
@@ -184,7 +188,8 @@
   function tick() {
     if (!state || !state.endsAt) { $('timer').textContent = ''; return; }
     var left = Net.secLeft(state.endsAt);
-    $('timer').textContent = left;
+    $('timer').textContent = state.phase === 'countdown' ? '' : left;
+    if (state.phase === 'countdown') $('memory-big').textContent = left > 0 ? String(left) : '시작!';
     $('timer').classList.toggle('warn', left <= 5);
     if (left !== lastSec && left <= 3 && left > 0) beep(440, 80, 0.04);
     lastSec = left;

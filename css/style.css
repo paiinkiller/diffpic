@@ -141,3 +141,6 @@ button, select, input { font-family: inherit; }
 @media (orientation: portrait) { .phone .rotate-tip { display: block; } }
 .net-banner { position: fixed; top: 0; left: 0; right: 0; z-index: 60; background: #8c1d20; color: #fff; text-align: center; font-weight: 700; padding: 8px; font-size: 14px; }
 #r-board { overflow-y: auto; }
+.memory-wait .big { word-break: keep-all; }
+.memory-wait .big.count { font-size: 12em; line-height: 1; color: var(--gold); animation: pop 1s ease-out infinite; }
+@keyframes pop { 0% { transform: scale(1.25); opacity: .4; } 25% { transform: scale(1); opacity: 1; } 100% { transform: scale(.95); opacity: 1; } }

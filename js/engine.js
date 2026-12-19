@@ -161,8 +161,18 @@
     this.puzzle = this.makePuzzle();
     this.firstFinder = this.puzzle.diffs.map(function () { return null; });
     this.list().forEach(function (p) { p.found = []; p.roundPts = 0; p.lockUntil = 0; p.doneAt = 0; });
-    var memMs = this.settings.mode === 'memory' ? this.settings.memSec * 1000 : 3000;
-    this.setPhase('memorize', memMs, function () { self.beginFind(); });
+    // 준비 호흡: 3초 카운트다운 → (암기 모드) 외우기 → 2초 쉬고 → 찾기
+    var memory = this.settings.mode === 'memory';
+    this.setPhase('countdown', 3000, function () {
+      if (memory) self.beginMemorize(); else self.beginFind();
+    });
+  };
+
+  Engine.prototype.beginMemorize = function () {
+    var self = this;
+    this.setPhase('memorize', this.settings.memSec * 1000, function () {
+      self.setPhase('gap', 2000, function () { self.beginFind(); });
+    });
   };
 
   // 그림 종류 설정에 따라 일러스트 또는 명화 문제를 만듦 (명화가 준비 안 됐으면 일러스트로)
@@ -247,7 +257,7 @@
       return this.start();
     } else if (action === 'next') {
       this.next();
-    } else if (action === 'skip' && this.phase === 'memorize') {
+    } else if (action === 'skip' && (this.phase === 'countdown' || this.phase === 'memorize' || this.phase === 'gap')) {
       this.beginFind();
     } else if (action === 'end-round' && this.phase === 'find') {
       this.endRound();

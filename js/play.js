@@ -145,11 +145,13 @@
       $('lobby-msg').textContent = you.leader ? '모두 들어오면 시작하세요' : 'TV 화면을 보면서 기다려 주세요';
       if (you.leader) updateSettings(s.settings);
       sceneKey = '';
-    } else if (s.phase === 'memorize') {
+    } else if (s.phase === 'countdown' || s.phase === 'memorize' || s.phase === 'gap') {
       show('p-mem');
       $('mem-round').textContent = 'ROUND ' + s.round + ' / ' + s.settings.rounds;
-      $('mem-title').innerHTML = s.settings.mode === 'memory' ? 'TV를 보고<br>잘 기억하세요!' : '준비하세요!';
+      var t = { countdown: '곧 시작해요!', memorize: s.settings.mode === 'memory' ? 'TV를 보고<br>잘 기억하세요!' : '준비하세요!', gap: '곧 문제가 나와요!<br>폰을 준비하세요' };
+      $('mem-title').innerHTML = t[s.phase];
       $('mem-sub').textContent = '달라진 곳 ' + s.diffCount + '개';
+      if (s.phase === 'gap') vibrate(60);
       sceneKey = '';
     } else if (s.phase === 'find') {
       show('p-find');
@@ -185,7 +187,7 @@
   function tick() {
     if (!state) return;
     var left = state.endsAt ? Net.secLeft(state.endsAt) : 0;
-    if (state.phase === 'memorize') $('mem-timer').textContent = left;
+    if (state.phase === 'countdown' || state.phase === 'memorize' || state.phase === 'gap') $('mem-timer').textContent = left;
     if (state.phase === 'find') {
       $('f-timer').textContent = left + '초';
       $('f-timer').classList.toggle('warn', left <= 5);
