@@ -298,6 +298,7 @@
     if (/[?&]debug=1/.test(location.search)) window.__engine = engine; // 테스트용
     changed();
     openPeer();
+    if (window.Painting) Painting.load().then(function (ids) { if (!ids.length) console.log('명화 이미지를 찾지 못했어요'); });
   }
   boot();
 })();

@@ -9,9 +9,10 @@
     memSec: [5, 10, 15, 20],
     findSec: [45, 60, 90, 120],
     mode: ['memory', 'compare'],
-    level: ['easy', 'normal', 'hard']
+    level: ['easy', 'normal', 'hard'],
+    source: ['drawn', 'painting', 'mix']
   };
-  var DEFAULTS = { rounds: 5, diffs: 5, memSec: 10, findSec: 60, mode: 'memory', level: 'normal' };
+  var DEFAULTS = { rounds: 5, diffs: 5, memSec: 10, findSec: 60, mode: 'memory', level: 'normal', source: 'drawn' };
   var MAX_PLAYERS = 20;
 
   function rid(n) {
@@ -105,7 +106,7 @@
     var self = this;
     return this.puzzle.diffs.map(function (d, i) {
       return {
-        regions: d.regions, kind: Puzzle.KIND_NAMES[d.kind],
+        regions: d.regions, kind: (self.puzzle.theme === 'painting' && root.Painting ? root.Painting.KIND_NAMES[d.kind] : Puzzle.KIND_NAMES[d.kind]) || d.kind,
         finders: self.list().filter(function (p) { return p.found.indexOf(i) >= 0; }).map(function (p) { return p.name; })
       };
     });
@@ -157,11 +158,24 @@
   Engine.prototype.beginRound = function () {
     var self = this;
     this.round += 1;
-    this.puzzle = Puzzle.generate(this.settings.level, this.settings.diffs);
+    this.puzzle = this.makePuzzle();
     this.firstFinder = this.puzzle.diffs.map(function () { return null; });
     this.list().forEach(function (p) { p.found = []; p.roundPts = 0; p.lockUntil = 0; p.doneAt = 0; });
     var memMs = this.settings.mode === 'memory' ? this.settings.memSec * 1000 : 3000;
     this.setPhase('memorize', memMs, function () { self.beginFind(); });
+  };
+
+  // 그림 종류 설정에 따라 일러스트 또는 명화 문제를 만듦 (명화가 준비 안 됐으면 일러스트로)
+  Engine.prototype.makePuzzle = function () {
+    var src = this.settings.source, P = root.Painting;
+    var ready = P ? P.ready() : [];
+    if (ready.length && (src === 'painting' || (src === 'mix' && Math.random() < 0.5))) {
+      var self = this, pool = ready.filter(function (id) { return id !== self.lastPainting; });
+      if (!pool.length) pool = ready;
+      var id = pool[Math.floor(Math.random() * pool.length)];
+      try { this.lastPainting = id; return P.generate(id, this.settings.level, this.settings.diffs); } catch (err) { /* 일러스트로 */ }
+    }
+    return Puzzle.generate(this.settings.level, this.settings.diffs);
   };
 
   Engine.prototype.beginFind = function () {

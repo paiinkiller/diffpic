@@ -28,3 +28,8 @@ LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
 OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
 WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
+
+## 명화 이미지 (paintings/)
+- 레오나르도 다빈치, 「최후의 만찬」 — Wikimedia Commons `Leonardo_da_Vinci_-_The_Last_Supper_high_res.jpg`, 퍼블릭 도메인
+- 피터르 브뤼헐, 「눈 속의 사냥꾼」 — Wikimedia Commons `Pieter_Bruegel_the_Elder_-_Hunters_in_the_Snow_(Winter)_-_Google_Art_Project.jpg`, 퍼블릭 도메인
+- 빈센트 반 고흐, 「아를의 침실」 — Wikimedia Commons `Vincent_van_Gogh_-_De_slaapkamer_-_Google_Art_Project.jpg`, 퍼블릭 도메인

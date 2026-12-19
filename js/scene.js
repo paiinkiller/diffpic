@@ -431,19 +431,9 @@
     return '<g transform="translate(' + f1(d.x) + ',' + f1(d.y) + ') scale(' + (d.s || 1).toFixed(2) + ')">' + fn() + '</g>';
   }
 
-  var renderCount = 0;
-  // objs: 물건 목록(장식은 d:1). opts.marks: [{x,y,r,color,label,dash}]
-  function render(theme, objs, opts) {
-    opts = opts || {};
-    var th = THEMES[theme];
-    var uid = 's' + (++renderCount);
-    var bg = th.bg.replace(/id="(\w+)"/g, 'id="$1-' + uid + '"').replace(/url\(#(\w+)\)/g, 'url(#$1-' + uid + ')');
-    var s = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="xMidYMid meet" class="scene">' + bg;
-    var decos = objs.filter(function (o) { return o.d; });
-    var items = objs.filter(function (o) { return !o.d; }).sort(function (a, b) { return a.y - b.y; });
-    for (var k = 0; k < decos.length; k++) s += drawDeco(decos[k]);
-    for (var i = 0; i < items.length; i++) s += drawObj(items[i]);
-    var marks = opts.marks || [];
+  function marksSvg(marks) {
+    var s = '';
+    marks = marks || [];
     for (var j = 0; j < marks.length; j++) {
       var m = marks[j];
       s += '<circle cx="' + f1(m.x) + '" cy="' + f1(m.y) + '" r="' + f1(m.r) + '" fill="none" stroke="#fff" stroke-width="9"/>' +
@@ -453,6 +443,23 @@
           '<text x="' + f1(m.x + m.r * 0.72) + '" y="' + f1(m.y - m.r * 0.72 + 6) + '" text-anchor="middle" font-size="17" font-weight="700" fill="#fff" font-family="sans-serif">' + String(m.label).replace(/[^0-9A-Za-z]/g, '') + '</text>';
       }
     }
+    return s;
+  }
+
+  var renderCount = 0;
+  // objs: 물건 목록(장식은 d:1). opts.marks: [{x,y,r,color,label,dash}]
+  function render(theme, objs, opts) {
+    opts = opts || {};
+    if (theme === 'painting' && root.Painting) return root.Painting.render(objs[0] || {}, marksSvg(opts.marks));
+    var th = THEMES[theme];
+    var uid = 's' + (++renderCount);
+    var bg = th.bg.replace(/id="(\w+)"/g, 'id="$1-' + uid + '"').replace(/url\(#(\w+)\)/g, 'url(#$1-' + uid + ')');
+    var s = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="xMidYMid meet" class="scene">' + bg;
+    var decos = objs.filter(function (o) { return o.d; });
+    var items = objs.filter(function (o) { return !o.d; }).sort(function (a, b) { return a.y - b.y; });
+    for (var k = 0; k < decos.length; k++) s += drawDeco(decos[k]);
+    for (var i = 0; i < items.length; i++) s += drawObj(items[i]);
+    s += marksSvg(opts.marks);
     return s + '</svg>';
   }
 
