@@ -4,10 +4,11 @@
 const Scene = (typeof module !== 'undefined' && module.exports) ? require('./scene.js') : root.Scene;
 
 const LEVELS = {
-  easy:   { count: 9,  scale: [0.95, 1.3], kinds: { remove: 2, add: 2, color: 3, swap: 2 } },
-  normal: { count: 12, scale: [0.85, 1.2], kinds: { remove: 2, add: 2, color: 3, swap: 2, size: 1, move: 1 } },
-  hard:   { count: 15, scale: [0.7, 1.1],  kinds: { remove: 2, add: 2, color: 3, swap: 2, size: 1, move: 1, flip: 1 } }
+  easy:   { count: 12, scale: [0.85, 1.15], kinds: { remove: 2, add: 2, color: 3, swap: 2, detail: 1 } },
+  normal: { count: 16, scale: [0.75, 1.05], kinds: { remove: 2, add: 2, color: 3, swap: 2, size: 1, move: 1, detail: 3 } },
+  hard:   { count: 20, scale: [0.65, 0.95], kinds: { remove: 1, add: 1, color: 2, swap: 2, size: 1, move: 1, flip: 1, detail: 5 } }
 };
+const randV = (t) => Math.floor(Math.random() * (Scene.OBJECTS[t].v || 1));
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
@@ -69,12 +70,12 @@ function tryGenerate(level, nDiffs) {
 
   for (let i = 0; i < L.count * 4 && a.length < L.count; i++) {
     const t = pick(types);
-    if ((used[t] || 0) >= 2) continue;
-    const base = { id: id, t, s: rand(L.scale[0], L.scale[1]), c: Math.random() < 0.55 ? th.objects[t] : pick(Scene.PALETTE), f: Math.random() < 0.5, x: 0, y: 0 };
+    if ((used[t] || 0) >= (types.length < 10 ? 3 : 2)) continue;
+    const base = { id: id, t, v: randV(t), s: rand(L.scale[0], L.scale[1]), c: Math.random() < 0.55 ? th.objects[t] : pick(Scene.PALETTE), f: Math.random() < 0.5, x: 0, y: 0 };
     const placed = randomSpot(base, a, themeKey, 120);
     if (placed) { a.push(placed); used[t] = (used[t] || 0) + 1; id++; }
   }
-  if (a.length < L.count - 2) return null;
+  if (a.length < L.count - 3) return null;
 
   const b = a.map((o) => Object.assign({}, o));
   const diffs = [];
@@ -91,7 +92,7 @@ function tryGenerate(level, nDiffs) {
 
     if (kind === 'add') {
       const t = pick(types);
-      const base = { id: id, t, s: rand(L.scale[0], L.scale[1]), c: pick(Scene.PALETTE), f: Math.random() < 0.5, x: 0, y: 0 };
+      const base = { id: id, t, v: randV(t), s: rand(L.scale[0], L.scale[1]), c: pick(Scene.PALETTE), f: Math.random() < 0.5, x: 0, y: 0 };
       const spot = randomSpot(base, b.concat(a), themeKey, 200);
       if (!spot) continue;
       const rs = [region(spot)];
@@ -120,11 +121,11 @@ function tryGenerate(level, nDiffs) {
       const same = types.filter((t) => t !== o.t && Scene.OBJECTS[t].zone === def.zone);
       if (!same.length) continue;
       const nt = pick(same);
-      const trial = Object.assign({}, o, { t: nt });
+      const trial = Object.assign({}, o, { t: nt, v: randV(nt) });
       if (!fits(trial, b, themeKey)) continue;
       rs = [region(o), region(trial)].sort((p, q) => q.r - p.r).slice(0, 1);
       if (clashes(rs)) continue;
-      o.t = nt;
+      o.t = nt; o.v = trial.v;
     } else if (kind === 'size') {
       const ns = o.s < 1 ? o.s * 1.5 : o.s * 0.62;
       const trial = Object.assign({}, o, { s: ns });
@@ -139,6 +140,14 @@ function tryGenerate(level, nDiffs) {
       rs = [region(o), region(moved)];
       if (clashes(rs)) continue;
       o.x = moved.x; o.y = moved.y;
+    } else if (kind === 'detail') {
+      const nv = def.v || 1;
+      if (nv < 2) continue;
+      rs = [region(o)];
+      if (clashes(rs)) continue;
+      let v2 = Math.floor(Math.random() * (nv - 1));
+      if (v2 >= (o.v || 0)) v2++;
+      o.v = v2;
     } else if (kind === 'flip') {
       if (!def.flip) continue;
       rs = [region(o)];
@@ -151,8 +160,18 @@ function tryGenerate(level, nDiffs) {
   }
   if (diffs.length < nDiffs) return null;
 
+  // 배경 장식: 두 그림에 똑같이 들어가고 정답과는 상관없음
+  const deco = th.deco || {};
+  Object.keys(deco).forEach((t) => {
+    const [y0, y1, n] = deco[t];
+    for (let i = 0; i < n; i++) {
+      const d = { d: 1, t, x: Math.round(rand(10, Scene.W - 10)), y: Math.round(rand(y0, y1)), s: Math.round(rand(0.8, 1.4) * 100) / 100 };
+      a.push(d); b.push(Object.assign({}, d));
+    }
+  });
+
   const round1 = (o) => Object.assign(o, { x: Math.round(o.x * 10) / 10, y: Math.round(o.y * 10) / 10, s: Math.round(o.s * 1000) / 1000 });
-  a.forEach(round1); b.forEach(round1);
+  a.filter((o) => !o.d).forEach(round1); b.filter((o) => !o.d).forEach(round1);
   diffs.forEach((d) => d.regions.forEach((r) => { r.x = Math.round(r.x); r.y = Math.round(r.y); r.r = Math.round(r.r); }));
   return { theme: themeKey, themeName: th.name, a, b, diffs };
 }
@@ -175,7 +194,7 @@ function hitTest(puzzle, x, y, tolerance = 0) {
   return -1;
 }
 
-const KIND_NAMES = { remove: '사라짐', add: '생김', color: '색 바뀜', swap: '다른 물건', size: '크기 바뀜', move: '자리 이동', flip: '방향 바뀜' };
+const KIND_NAMES = { detail: '모양 일부 바뀜', remove: '사라짐', add: '생김', color: '색 바뀜', swap: '다른 물건', size: '크기 바뀜', move: '자리 이동', flip: '방향 바뀜' };
 
 const api = { generate, hitTest, LEVELS, KIND_NAMES };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Puzzle = api;
