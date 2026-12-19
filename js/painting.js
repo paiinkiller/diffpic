@@ -6,7 +6,9 @@
   'use strict';
 
   // 그림 목록: file은 사이트 기준 경로, w/h는 이미지 원본 크기(비율 계산용)
-  var PAINTINGS = [
+  // 그림 목록은 js/paintings-list.js(PaintingList)에 있어요. 없으면 기본 3장.
+  var LIST_SRC = (typeof module !== 'undefined' && module.exports) ? (function () { try { return require('./paintings-list.js'); } catch (e) { return null; } })() : root.PaintingList;
+  var PAINTINGS = LIST_SRC || [
     { id: 'lastsupper', title: '최후의 만찬', artist: '레오나르도 다빈치', year: '1498', file: 'paintings/lastsupper.jpg', w: 1280, h: 696 },
     { id: 'hunters', title: '눈 속의 사냥꾼', artist: '피터르 브뤼헐', year: '1565', file: 'paintings/hunters.jpg', w: 1280, h: 911 },
     { id: 'bedroom', title: '아를의 침실', artist: '빈센트 반 고흐', year: '1888', file: 'paintings/bedroom.jpg', w: 1280, h: 1016 }
@@ -62,6 +64,31 @@
     return false;
   }
   function ready() { return PAINTINGS.filter(function (p) { return !!analysis[p.id]; }).map(function (p) { return p.id; }); }
+  function ids() { return PAINTINGS.map(function (p) { return p.id; }); }
+  function isReady(id) { return !!analysis[id]; }
+  // 한 장만 불러와 분석 (100장을 한꺼번에 받지 않도록). 최근 8장만 메모리에 둠.
+  var pending = {}, recent = [];
+  function prepare(id) {
+    if (analysis[id]) return Promise.resolve(true);
+    if (pending[id]) return pending[id];
+    var p = byId[id];
+    if (!p) return Promise.resolve(false);
+    pending[id] = load([p]).then(function () {
+      delete pending[id];
+      recent.push(id);
+      while (recent.length > 8) { var old = recent.shift(); delete analysis[old]; }
+      return !!analysis[id];
+    });
+    return pending[id];
+  }
+  // 폰에서 미리 받아 두기 (분석 없이 브라우저 캐시에만)
+  var preloaded = {};
+  function preload(id) {
+    var p = byId[id];
+    if (!p || preloaded[id] || typeof Image === 'undefined') return;
+    preloaded[id] = true;
+    var img = new Image(); img.src = p.file;
+  }
 
   // ---------- 픽셀 도구 (분석 이미지 좌표)
   function px(A, x, y) {
@@ -177,6 +204,8 @@
     if (kind === 'dup' && detailAt(A, x, y, r) > 22) return null;
     // 바뀐 색이 그림 속 어딘가에 있는 색이어야 자연스러움 (형광 얼룩 방지)
     if ((kind === 'hue' || kind === 'bright') && !inPalette(A, ms.newMean, 16)) return null;
+    // 원래 밝은 곳을 더 밝히면 빛 번짐처럼 보여서 제외
+    if (kind === 'bright' && e.k > 1 && Math.max.apply(null, ms.newMean) > 200) return null;
     e.score = ms.change;
     return e;
   }
@@ -186,7 +215,7 @@
     if (!p || !A) throw new Error('그림이 아직 준비되지 않았어요');
     var L = LEVEL[level] || LEVEL.normal;
     var edits = [], guard = 0, min = L.minChange;
-    while (edits.length < n && guard++ < 900) {
+    while (edits.length < n && guard++ < 1800) {
       if (guard % 300 === 0) min *= 0.8; // 너무 안 찾아지면 기준을 조금 낮춤
       var kind = weighted(L.kinds);
       var r = rnd(L.r[0], L.r[1]);
@@ -247,7 +276,7 @@
     return s;
   }
 
-  var api = { PAINTINGS: PAINTINGS, KIND_NAMES: KIND_NAMES, load: load, setAnalysis: setAnalysis, ready: ready, generate: generate, render: render, viewHeight: function (id) { return vh(byId[id]); } };
+  var api = { PAINTINGS: PAINTINGS, KIND_NAMES: KIND_NAMES, load: load, setAnalysis: setAnalysis, ready: ready, ids: ids, isReady: isReady, prepare: prepare, preload: preload, info: function (id) { return byId[id]; }, generate: generate, render: render, viewHeight: function (id) { return vh(byId[id]); } };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Painting = api;
 })(this);

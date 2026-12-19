@@ -271,6 +271,7 @@
     } else if (msg.type === 'state' && msg.state) {
       Net.setNow(msg.state.now);
       state = msg.state;
+      if (state.upcoming && window.Painting) Painting.preload(state.upcoming);
       if (state.you) render();
     } else if (msg.type === 'reply') {
       var cb = waiting[msg.req];

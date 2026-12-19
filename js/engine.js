@@ -98,7 +98,8 @@
       code: this.code, phase: this.phase, round: this.round, settings: this.settings,
       endsAt: this.endsAt, now: now(), players: this.publicPlayers(),
       diffCount: this.puzzle ? this.puzzle.diffs.length : this.settings.diffs,
-      theme: this.puzzle ? this.puzzle.theme : null, themeName: this.puzzle ? this.puzzle.themeName : null
+      theme: this.puzzle ? this.puzzle.theme : null, themeName: this.puzzle ? this.puzzle.themeName : null,
+      upcoming: this.phase === 'countdown' ? this.roundPainting || null : null
     };
   };
 
@@ -149,6 +150,8 @@
 
   Engine.prototype.start = function () {
     if (!this.order.length) return { error: 'no-players' };
+    this.usedPaintings = {};
+    if (this.nextPainting) this.usedPaintings[this.nextPainting] = true;
     this.list().forEach(function (p) { p.score = 0; p.roundPts = 0; p.found = []; p.doneAt = 0; });
     this.round = 0;
     this.beginRound();
@@ -158,13 +161,22 @@
   Engine.prototype.beginRound = function () {
     var self = this;
     this.round += 1;
-    this.puzzle = this.makePuzzle();
-    this.firstFinder = this.puzzle.diffs.map(function () { return null; });
+    this.puzzle = null;
     this.list().forEach(function (p) { p.found = []; p.roundPts = 0; p.lockUntil = 0; p.doneAt = 0; });
+    // 이번 판에 쓸 명화를 정하고 카운트다운 동안 불러옴
+    this.roundPainting = this.choosePainting();
+    if (this.roundPainting) root.Painting.prepare(this.roundPainting);
+    this.changed();
     // 준비 호흡: 3초 카운트다운 → (암기 모드) 외우기 → 2초 쉬고 → 찾기
-    var memory = this.settings.mode === 'memory';
-    this.setPhase('countdown', 3000, function () {
-      if (memory) self.beginMemorize(); else self.beginFind();
+    var started = Date.now();
+    this.setPhase('countdown', 3000, function afterCountdown() {
+      var P = root.Painting, id = self.roundPainting;
+      // 그림이 아직 덜 받아졌으면 최대 5초 더 기다림
+      if (id && P && !P.isReady(id) && Date.now() - started < 8000) { self.timer = setTimeout(afterCountdown, 250); return; }
+      self.puzzle = self.makePuzzle(id);
+      self.firstFinder = self.puzzle.diffs.map(function () { return null; });
+      self.prefetchNext();
+      if (self.settings.mode === 'memory') self.beginMemorize(); else self.beginFind();
     });
   };
 
@@ -175,15 +187,33 @@
     });
   };
 
-  // 그림 종류 설정에 따라 일러스트 또는 명화 문제를 만듦 (명화가 준비 안 됐으면 일러스트로)
-  Engine.prototype.makePuzzle = function () {
+  // 이번 판에 명화를 쓸지 정하고, 쓴다면 어떤 그림인지 (한 게임 안에서는 겹치지 않게)
+  Engine.prototype.choosePainting = function () {
     var src = this.settings.source, P = root.Painting;
-    var ready = P ? P.ready() : [];
-    if (ready.length && (src === 'painting' || (src === 'mix' && Math.random() < 0.5))) {
-      var self = this, pool = ready.filter(function (id) { return id !== self.lastPainting; });
-      if (!pool.length) pool = ready;
-      var id = pool[Math.floor(Math.random() * pool.length)];
-      try { this.lastPainting = id; return P.generate(id, this.settings.level, this.settings.diffs); } catch (err) { /* 일러스트로 */ }
+    if (!P || src === 'drawn' || (src === 'mix' && Math.random() < 0.5)) return null;
+    if (this.nextPainting) { var n = this.nextPainting; this.nextPainting = null; return n; }
+    return this.randomPainting();
+  };
+  Engine.prototype.randomPainting = function () {
+    var P = root.Painting, used = this.usedPaintings || (this.usedPaintings = {});
+    var all = P.ids(), pool = all.filter(function (id) { return !used[id]; });
+    if (!pool.length) { this.usedPaintings = used = {}; pool = all; }
+    var id = pool[Math.floor(Math.random() * pool.length)];
+    used[id] = true;
+    return id;
+  };
+  // 다음 판 그림을 미리 골라 뒤에서 받아 둠
+  Engine.prototype.prefetchNext = function () {
+    var P = root.Painting;
+    if (!P || this.settings.source === 'drawn') return;
+    if (!this.nextPainting) this.nextPainting = this.randomPainting();
+    P.prepare(this.nextPainting);
+  };
+
+  Engine.prototype.makePuzzle = function (id) {
+    var P = root.Painting;
+    if (id && P && P.isReady(id)) {
+      try { return P.generate(id, this.settings.level, this.settings.diffs); } catch (err) { /* 일러스트로 */ }
     }
     return Puzzle.generate(this.settings.level, this.settings.diffs);
   };
@@ -252,12 +282,13 @@
       for (var k in SETTING_RULES) {
         if (msg.settings && SETTING_RULES[k].indexOf(msg.settings[k]) >= 0) this.settings[k] = msg.settings[k];
       }
+      this.prefetchNext();
       this.changed();
     } else if (action === 'start' && (this.phase === 'lobby' || this.phase === 'final')) {
       return this.start();
     } else if (action === 'next') {
       this.next();
-    } else if (action === 'skip' && (this.phase === 'countdown' || this.phase === 'memorize' || this.phase === 'gap')) {
+    } else if (action === 'skip' && (this.phase === 'memorize' || this.phase === 'gap')) {
       this.beginFind();
     } else if (action === 'end-round' && this.phase === 'find') {
       this.endRound();
